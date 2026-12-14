@@ -1,0 +1,134 @@
+NOTICE
+Mathematical Discoveries, New Records & Lean 4 Proofs
+Copyright (c) 2026 Max Petersen (@mvp593)
+https://github.com/mvp593/math
+
+This repository contains original mathematical bounds, constructions,
+certificates, and Lean 4 formalizations authored by Max Petersen (@mvp593).
+
+Under Section 4(d) of the Apache License, Version 2.0, derivative works and
+redistributions of files from this repository must retain this NOTICE file and
+preserve existing copyright and attribution headers in source files.
+
+Upstream attributions for inherited problem statements, libraries, and prior
+mathematical constructions (including OpenAI's openai/math, Mathlib, and
+community refinement repositories) are preserved in each problem subdirectory's
+README, LICENSE, and NOTICE files.
+
+Modifications
+=============
+This repository is a derivative of mvp593/math at commit
+38f05b9eeec5ea9491bd31ed9270068eb155f87e. In December 2026 Tao He replaced
+the ternary alphabet and transform of that proof by a 14-letter alphabet and
+a new transform, and proved the 3SUM exponent 191979/100000. The files under
+Submission/Boost are new and carry the line "Copyright (c) 2026 Tao He".
+Submission.lean and README.md were rewritten. Inherited files that this proof
+does not use were omitted. All other inherited files are unchanged, and their
+copyright and attribution headers are preserved.
+
+----------------------------------------------------------------------
+Provenance of this file.
+
+The NOTICE text above is reproduced from the trailing comment of
+Submission.lean, which also carries a full copy of the Apache License,
+Version 2.0. The vendored submission this copy derives from carries no
+NOTICE and no LICENSE file of its own: both texts sit in that comment
+block, which is unchanged. The LICENSE file in this repository
+reproduces the same Apache-2.0 text.
+
+Attributions recorded only in file headers
+==========================================
+The NOTICE text above does not cover two further stages of the chain.
+Both are recorded in the attribution headers of Submission.lean.
+
+Tao He's 14-letter alphabet and transform (the files under
+Submission/Boost, commit 9b0d229f6eacd1619711d93566b55174b3b48526 of
+https://github.com/HtBest/3sum-bound, which proved the 3SUM exponent
+191979/100000) rest on Noah Stokes' certificate and interval evaluator,
+Wang Jiong-han's weighted cache and interval tools, the ternary
+construction of c0ldzy17 and floration, and work by Joshua Wharton and
+Hrishik Sai Bojnal. The original benchmark is by Anthropic, based on
+Josh Alman and Virginia Vassilevska Williams; the unchanged statement in
+Submission/EndStatement.lean and the files under Submission/ThreeSumApsp
+are Copyright (c) 2026 Anthropic, PBC, Apache-2.0, and per the
+verifier's own NOTICE the statement comes from anthropics/formal-math at
+e1a4e6508154ea59f030480661590a9fe3018011, 3sum-apsp/EndStatement.lean.
+
+The Submission/Boost/WidthBudget.lean module is by xgbtxy, submitted to
+bigospeedrun/verifier as PR #361 at
+submissions/3sum/xgbtxy-width-budget. It fixes the input magnitude
+parameter and then varies the digit width, which proves attainability of
+every rational strictly above the meter rather than of a point above it.
+Per its own header it refines Tao He's 14-letter 3SUM schedule from Big
+O Speedrun submission 357, leaves the cover, kernel, safety proof and
+compiler unchanged, and was prepared with OpenAI Codex (GPT-6, Codex
+harness).
+
+----------------------------------------------------------------------
+Modification, December 2026, by pompompur-in: the rate grid is refined
+from l = 120*m to l = 2*m.
+
+Modified in December 2026 by pompompur-in, starting from xgbtxy's
+submission as vendored in bigospeedrun/verifier PR #361 at
+submissions/3sum/xgbtxy-width-budget, which reached the exponent
+76033/39605. The proof's cover is built at l = c*m over words of
+Cone.length m = 120000000*m letters, so a rate constant R appearing as
+2^(R*l) costs R*c/1.2e8 bits per alphabet letter; at c = 120 that grid
+is 1e-6 bits per letter. Setting c = 2 makes the grid sixty times finer,
+and every rate constant was then recomputed on the finer grid from the
+proof's own certificates rather than rescaled: the six Bits.Box interval
+certificates source_numeric, output_numeric, splits_numeric,
+edges_numeric, pure_numeric and mixed_numeric in
+Submission/Boost/CoverNumbers.lean and the exact rational caps
+bank_cap_check and near_cap_check in Submission/Boost/DeformRates.lean
+were restated at c = 2, each at the extremal admissible value, and the
+constants that follow from them through the same constraint chain were
+recomputed: the prime, fiber, total, source, splits, bank and near rates
+in Submission/Boost/Block.lean, the input rate 65840191 in
+Submission/Boost/Schedule.lean, the meter rate 126398285 in
+Submission/Boost/Solve.lean, and the derived overhead pads and edge
+literal elsewhere under Submission/Boost. The moment order was raised
+from 4000000 to 197520584, which Schedule.potential_bits needs at the
+finer grid and which does not enter the time budget, and the three
+hypotheses bounding the cover index from below were raised to match the
+smaller l: edge_scale in Submission/Boost/Cover.lean from 0 < m to
+1 < m, and budget_bound and its callers in
+Submission/Boost/DeformBounds.lean and Submission/Boost/Deform.lean from
+1 <= m to 47 <= m. The exponent floor of Boost.WidthBudget.above_meter
+falls from 2106643/1097334 to 126398285/65840191, and the entry point
+states Race.bound : EndStatement.ThreeSum.SolvedInTime
+((126398285000000001 : Rat) / 65840191000000000), with xgbtxy's proof
+term Boost.WidthBudget.above_meter (by norm_num) unchanged. Thirty-four
+files were changed: Submission.lean, manifest.json, and thirty-two under
+Submission/Boost/ -- Batch, Block, Charge, Conv, Cover, CoverBuild,
+CoverEdges, CoverFibers, CoverMoments, CoverNumbers, CoverRank, Deform,
+DeformBounds, DeformRates, Deliver, PairChoices, PairContraction,
+PairSelect, Prune, Result, Routing, Schedule, Search, SearchMath,
+SearchRows, SearchTests, Slots, Solve, Tensor, TensorBounds, TensorTime
+and WidthBudget. Each changed .lean file carries an added "Modified
+December 2026" notice after its existing copyright header, and every
+pre-existing copyright and attribution line in those files was kept.
+Everything else is unchanged: no definition, lemma or axiom was added;
+the structure of the proof, the 14-letter alphabet and its letter
+statistics (label, weight, mult, counts, ends, splits and Cone.length,
+which are structural and not rates), the cover, kernel, safety proof and
+compiler, and the width-varying argument itself are as credited above;
+no file under Submission/ThreeSum or Submission/ThreeSumApsp was touched
+(95 files of inherited substrate); Submission/EndStatement.lean is
+byte-identical to challenges/3sum-apsp/EndStatement.lean in
+bigospeedrun/verifier, with SHA-256
+4291e3f05781cea42f9d672ff73ceac1f6d1a0c3021038e94372fa8f7e1ad987, the
+hash recorded in that verifier's 3sum profile; the trailing comment
+block of Submission.lean, with its license and notice text, is
+unchanged; and the dependency pins are unchanged. README.md, NOTICE and
+LICENSE are new in this repository.
+
+Two header lines in Submission.lean are kept as a record of earlier
+states and do not describe this copy. The first, by pompompur-in, reads
+"Modified December 2026 by pompompur-in: the entry point only" and goes
+on to say that no other file is changed; it describes an earlier state
+of this working copy, and the notice immediately below it says in terms
+that it supersedes that line. The second is xgbtxy's own header line
+naming the floor that the WidthBudget module reaches. The retune
+rewrote its rate constants, so it now reads 126398285/65840191 where it
+was written as 2106643/1097334; the notice below it records that change.

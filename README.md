@@ -1,314 +1,160 @@
-# Deterministic integer 3SUM
+# 3SUM: exponent `126398285000000001/65840191000000000`
 
-The Lean theorem `Race.bound` proves the Big O Speedrun word-RAM bound
-$O(n^{1.920279408184742288378697309659424323})$. The exact exponent is
-`1920279408184742288378697309659424323/1000000000000000000000000000000000000` (= $1.920279408184742288378697309659424323$).
-This imports the jointly-optimised weighted-cache parameters of the
-prior record (free digit costs off the fixed 1369/2740 ratio, finer
-$10^{24}$ weight scaling) and tightens the certificate chain to the
-interval-certified bank/query bounds.
-[Big O Speedrun leaderboard](https://bigospeedrun.com/3sum)
+`Submission.lean` proves
+`Race.bound : EndStatement.ThreeSum.SolvedInTime ((126398285000000001 : Rat) / 65840191000000000)`,
+that is, 3SUM solved in time `n^(126398285000000001/65840191000000000)` on a word RAM. The
+exponent sits exactly `1/65840191000000000` above the meter `126398285/65840191 ≈
+1.9197739721` of the width-budget argument, and is discharged by xgbtxy's
+`Boost.WidthBudget.above_meter`, which proves attainability for every rational strictly above
+that meter; the meter itself is not attained by this argument. It improves on the previous
+record `76033/39605 ≈ 1.9197828557` by about `8.9 × 10^-6`.
 
-## Build
+Almost none of this is new here. The 14-letter alphabet and the transform are Tao He's, the
+substrate is Max Petersen's, the width-varying argument is xgbtxy's, and the certificate
+machinery, the interval tools and the ternary construction are as credited below. What this
+repository adds is a change of one structural parameter: the proof builds its cover at
+`l = c·m`, which puts every rate constant on a grid of `c/1.2 × 10^8` bits per alphabet
+letter, and `c` is lowered from 120 to 2. That makes the grid sixty times finer; every rate
+constant was then recomputed on it from the proof's own certificates, which lowers the
+exponent floor of `Boost.WidthBudget.above_meter` from `2106643/1097334` to
+`126398285/65840191`. No lemma, definition or argument was added, and the alphabet, the
+transform and the substrate are untouched. `NOTICE` records the chain in full.
 
-This directory contains the Lean solver and all its project-local proof
-modules. The pinned Lake dependencies include Mathlib. With the pinned Lean
-4.33.1 toolchain in a Docker environment, run these commands from this directory.
+## What changed
+
+The parent is xgbtxy's submission as vendored in
+[bigospeedrun/verifier PR #361](https://github.com/bigospeedrun/verifier/pull/361) at
+`submissions/3sum/xgbtxy-width-budget`, which reached `76033/39605`.
+
+Rate constants in this development appear as exponents `2^(R·l)` over words of
+`Cone.length m = 120000000·m` letters, with the block built at `l = c·m`. A rate `R` therefore
+costs `R·c/1.2 × 10^8` bits per letter: at `c = 120` the grid is `10^-6` bits per letter, and
+every rate constant is an integer on that grid. Several of the constants that matter are
+pinned against it with no integer slack — `Schedule.potential_bits` caps the input rate from
+above and the bank branch of `Bulk.charge` pins the meter rate from below — so the reachable
+exponent is set by where the real values of the certificates fall between grid points.
+
+Setting `c = 2` refines the grid sixty-fold. Every rate constant was recomputed at the new
+grid from its own certificate rather than rescaled:
+
+- `Submission/Boost/CoverNumbers.lean` — the six `Bits.Box` interval certificates
+  `source_numeric`, `output_numeric`, `splits_numeric`, `edges_numeric`, `pure_numeric` and
+  `mixed_numeric` are restated at `c = 2`, each at the extremal admissible value (the
+  neighbouring integer fails). The box evaluation itself is unchanged, so `decide +kernel`
+  costs what it did before.
+- `Submission/Boost/DeformRates.lean` — the exact rational caps `bank_cap_check` and
+  `near_cap_check` are restated at `c = 2`, again extremal.
+- `Submission/Boost/Block.lean` — the `Cover` and `Kernel` rate fields take the values that
+  follow from those certificates through the same constraint chain: prime `82507702`, fibers
+  `49172685`, total `131680386`, source `82740965`, splits `33335020`, bank `126398281` and
+  near `11385208`.
+- `Submission/Boost/Schedule.lean` and `Submission/Boost/Solve.lean` — the input rate becomes
+  `65840191` (`steps l n = n.log2 / (65840191·l) + 1`) and the meter rate `126398285`
+  (`meter l j = 2^(126398285·l·j)`), so the quotient, and hence the exponent floor, is
+  `126398285/65840191`.
+- The derived literals move with them: `2^l` overhead pads `126398284` and `11385211` in
+  `Charge.lean`, `Conv.lean`, `Routing.lean`, `Tensor.lean`, `TensorTime.lean` and
+  `TensorBounds.lean`, the `Schedule.cost` route's `126398286`, and the edge literal
+  `165015404`, which must be exactly twice the prime rate.
+- The moment order rises from `4000000` to `197520584`, which is what
+  `Schedule.potential_bits` needs once the one-unit margin has to absorb the non-`m`
+  remainder. It is exponent-free: the moment order does not enter the time budget.
+- Three hypotheses that bound the cover index from below were raised to match the smaller
+  `l`: `edge_scale` in `Submission/Boost/Cover.lean` from `0 < m` to `1 < m`, and
+  `budget_bound` and its callers in `Submission/Boost/DeformBounds.lean` and
+  `Submission/Boost/Deform.lean` from `1 ≤ m` to `47 ≤ m`. Both are harmless, since the cover
+  and kernel are produced under `∀ᶠ m in atTop`.
+
+`Submission.lean` states the new exponent, with xgbtxy's proof term
+`Boost.WidthBudget.above_meter (by norm_num)` unchanged, and `manifest.json`'s `bound` field
+matches it.
+
+That is 34 files: `Submission.lean`, `manifest.json`, and 32 under `Submission/Boost/` —
+`Batch`, `Block`, `Charge`, `Conv`, `Cover`, `CoverBuild`, `CoverEdges`, `CoverFibers`,
+`CoverMoments`, `CoverNumbers`, `CoverRank`, `Deform`, `DeformBounds`, `DeformRates`,
+`Deliver`, `PairChoices`, `PairContraction`, `PairSelect`, `Prune`, `Result`, `Routing`,
+`Schedule`, `Search`, `SearchMath`, `SearchRows`, `SearchTests`, `Slots`, `Solve`, `Tensor`,
+`TensorBounds`, `TensorTime` and `WidthBudget`. Each changed `.lean` file carries an added
+`Modified December 2026` notice after its existing copyright header, and every pre-existing
+copyright and attribution line was kept.
+
+The letter statistics are untouched: `label`, `weight`, `mult`, `counts`, `ends`, `splits` and
+`Cone.length 1 = 120000000` in `Submission/Boost/Cone.lean` are structural, not rates, and
+neither `120000000` nor the `1200` in `counts` is a scale factor. Nothing under
+`Submission/ThreeSum` or `Submission/ThreeSumApsp` changed — 95 files of inherited substrate,
+which is rate-agnostic. `Submission/EndStatement.lean` is byte-identical to
+`challenges/3sum-apsp/EndStatement.lean` in bigospeedrun/verifier; its SHA-256 is
+`4291e3f05781cea42f9d672ff73ceac1f6d1a0c3021038e94372fa8f7e1ad987`, the hash recorded in the
+verifier's `3sum` profile. The dependency pins are unchanged.
+
+Two header lines in `Submission.lean` are kept as a record of earlier states and do not
+describe this copy. One, by pompompur-in, says that the entry point only was changed and that
+no other file is changed; the notice immediately below it supersedes that. The other is
+xgbtxy's own line naming the floor his module reaches, whose rate constants the retune
+rewrote, so it now reads `126398285/65840191` where it was written as `2106643/1097334`; the
+notice below it records the change.
+
+`README.md`, `NOTICE` and `LICENSE` are new in this repository. The upstream submission
+directory carries none of the three — it holds only `Submission/`, `Submission.lean` and
+`manifest.json` — and its Apache-2.0 license text and notice text sit inside the trailing
+comment block of `Submission.lean`. That comment block is unchanged. `LICENSE` reproduces the
+same Apache-2.0 text, and `NOTICE` reproduces the notice text together with the attributions
+that live only in file headers. `lakefile.toml`, `lean-toolchain` and `lake-manifest.json` are
+local build scaffolding rather than part of the vendored submission, which contains none of
+them; they pin the toolchain and Mathlib revision of the verifier's `3sum` profile (see
+Rebuild).
+
+## Credits
+
+Everything below predates this repository. The chain is as recorded in `Submission.lean`'s
+attribution headers and in `NOTICE`.
+
+- **Anthropic** — the original benchmark and the Lean statement. The unchanged
+  `Submission/EndStatement.lean` and the files under `Submission/ThreeSumApsp` are
+  Copyright (c) 2026 Anthropic, PBC (Apache-2.0); per the verifier's own NOTICE the statement
+  comes from
+  [anthropics/formal-math](https://github.com/anthropics/formal-math/tree/e1a4e6508154ea59f030480661590a9fe3018011),
+  `3sum-apsp/EndStatement.lean`, commit `e1a4e6508154ea59f030480661590a9fe3018011`.
+- **Josh Alman and Virginia Vassilevska Williams** — the paper the statement formalizes,
+  "Truly Subquadratic 3SUM and Truly Subcubic APSP via Triangles in Sparse Lopsided Graphs".
+- **Max Petersen (@mvp593)** — the Lean substrate this proof is built on:
+  [mvp593/math](https://github.com/mvp593/math/tree/38f05b9eeec5ea9491bd31ed9270068eb155f87e),
+  commit `38f05b9eeec5ea9491bd31ed9270068eb155f87e`. His copyright line is carried by the
+  inherited files.
+- **Tao He** — the 14-letter alphabet and the transform (the files under `Submission/Boost`),
+  and the exponent `191979/100000`:
+  [HtBest/3sum-bound](https://github.com/HtBest/3sum-bound/tree/9b0d229f6eacd1619711d93566b55174b3b48526),
+  commit `9b0d229f6eacd1619711d93566b55174b3b48526`.
+- **Noah Stokes** — the certificate and the interval evaluator.
+- **Wang Jiong-han** — the weighted cache and the interval tools.
+- **c0ldzy17 and floration** — the ternary construction.
+- **Joshua Wharton and Hrishik Sai Bojnal** — further work carried in this chain.
+- **xgbtxy** — `Submission/Boost/WidthBudget.lean`, the width-varying argument: it fixes the
+  input magnitude parameter and then enlarges the digit width, which proves attainability of
+  every rational strictly above the meter and so reaches the floor rather than a point above
+  it. `Boost.WidthBudget.above_meter` is the theorem that discharges the bound stated here.
+  Submitted as
+  [bigospeedrun/verifier PR #361](https://github.com/bigospeedrun/verifier/pull/361),
+  `submissions/3sum/xgbtxy-width-budget`; per its own header, prepared with OpenAI Codex
+  (GPT-6, Codex harness).
+- **pompompur-in** — the refinement of the rate grid from `l = 120·m` to `l = 2·m` and the
+  recomputation of the rate constants on it, described above.
+
+All of the above is Apache-2.0. `LICENSE` carries the license text, which is also in the
+trailing comment of `Submission.lean`; `NOTICE` carries the notice text and the attributions.
+
+## Rebuild
+
+The toolchain and Mathlib revision are pinned: `lean-toolchain` is `leanprover/lean4:v4.33.1`,
+and `lakefile.toml` requires Mathlib4 at revision
+`0df444a360eaa60ab8c11dca51a86af692955474`. These are the pins of the verifier's `3sum`
+profile (`profiles/direct.json` and `profiles/anthropic-lake-manifest.json` in
+bigospeedrun/verifier), which supplies the lakefile and toolchain the vendored submission does
+not carry. With those in place, run
 
 ```sh
 lake exe cache get
-lake build +Submission:olean
+lake build
 ```
 
-In the math workspace, the same commands can run through the shared cache.
-
-```sh
-./lean-docker math-repo/3sum lake exe cache get
-./lean-docker math-repo/3sum lake build +Submission:olean
-```
-
-The entry point is [Submission.lean](Submission.lean). Lean reports that
-`Race.bound` depends on `propext`, `Classical.choice`, and `Quot.sound`.
-
-## Source credit
-
-The solver uses Wang Jiong-han's weighted cache in the pinned upstream proof and
-floration's prior refinement of c0ldzy17's ternary construction, with
-numerical certificates and parameter refinements from Joshua Wharton and
-Hrishik Sai Bojnal.
-Anthropic supplied the word-RAM formalization of the work by Josh Alman and
-Virginia Vassilevska Williams. The packaged proof is based on
-`floration/bigOspeedrunning` at `9434eabeaa4a9a598459d58dcf557ab9b39ace8c`.
-[Pinned source](https://github.com/floration/bigOspeedrunning/tree/9434eabeaa4a9a598459d58dcf557ab9b39ace8c)
-This version lowers the bank cut and was retuned with Claude Duet by
-Anthropic for pompompur-in.
-
-<details>
-<summary>Third-party attribution and license text</summary>
-
-```text
-Inherited source and license provenance
-======================================
-
-The license text below is copied from benchmark/LICENSE in the
-verified source project. It accompanies the inherited sources bearing
-the original Apache-2.0 copyright/license notices. Those notices have
-been preserved byte-for-byte. In the inherited benchmark files, staging
-changes only local import paths. Additional ThreeSum proof modules also
-contain compatibility edits for the verifier's pinned Lean version.
-
-The inherited benchmark sources are EndStatement.lean,
-PaperStatements.lean, and the ThreeSumApsp/ directory, now beneath
-Submission/. Their recorded upstream is the 3sum-apsp source tree
-vendored by qawbecrdtey/ImprovedExponents at commit
-0725f2477587d67212936777b8a264c9793ac7bb. Original Anthropic, PBC
-copyright notices and source credits are retained.
-
-This staging notice does not assign a new author, copyright owner,
-or license to any additional project source.
-
-Changes for the 1.920279408184742288378697309659424323 bound
-=================================================
-Submission.lean exports the refined Race.bound. The following inherited
-files were modified to tighten the weighted runtime estimates and margins.
-The ternary profile counts (on the 300000000000000000 grid), the cut slope,
-and the Gibbs roots were retuned at fixed digit costs 1369/2740, all
-logarithm interval bounds in Parameters.lean were regenerated at a
-$10^{-36}$ grid, the slack-chain unit was shrunk to $2\times10^{-36}$ by
-raising the profile threshold to $K\ge10^{37}$, and the derived schedule
-numerals were updated accordingly:
-
-  Submission/Weighted/Parameters.lean
-  Submission/Weighted/GlobalParameters.lean
-  Submission/Weighted/GlobalLocalParameters.lean
-  Submission/Weighted/Schedule.lean
-  Submission/Weighted/Global/DimensionBounds.lean
-  Submission/Weighted/Global/LightTernaryPrefixSetup.lean
-  Submission/Weighted/Global/TernaryActualColoredRuntime.lean
-  Submission/Weighted/Global/TernaryActualPrefixRuntime.lean
-  Submission/Weighted/Global/TernaryActualSeedRuntime.lean
-  Submission/Weighted/Global/TernaryArenaCountReady.lean
-  Submission/Weighted/Global/TernaryArenaPrefixFootprints.lean
-  Submission/Weighted/Global/TernaryArenaPrefixPrepareAllocation.lean
-  Submission/Weighted/Global/TernaryCoverCapParameters.lean
-  Submission/Weighted/Global/TernaryCoverFrequency.lean
-  Submission/Weighted/Global/TernaryCoverScale.lean
-  Submission/Weighted/Global/TernaryEntropyRates.lean
-  Submission/Weighted/Global/TernaryGoodOutputCatalog.lean
-  Submission/Weighted/Global/TernaryOversizeOverhead.lean
-  Submission/Weighted/Global/TernaryOversizePrime.lean
-  Submission/Weighted/Global/TernaryOversizeRates.lean
-  Submission/Weighted/Global/TernaryPartitionCount.lean
-  Submission/Weighted/Global/TernaryPrefixSetupResources.lean
-  Submission/Weighted/Global/CountFrontendBudget.lean
-  Submission/Weighted/Global/TernaryConcreteProfile.lean
-  Submission/Weighted/Global/TernaryActualRuntimeParameters.lean
-  Submission/Weighted/Global/TernaryArenaFixedParameters.lean
-  Submission/Weighted/Global/TernaryPairedCollisionRate.lean
-  Submission/Weighted/Global/TernaryPairedFamilyMargin.lean
-  Submission/Weighted/Global/TernarySignedParameters.lean
-
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
-
-   APPENDIX: How to apply the Apache License to your work.
-
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
-
-   Copyright [yyyy] [name of copyright owner]
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-```
-
-</details>
+`Submission.lean` prints the transitive axiom audit for `Race.bound`.
