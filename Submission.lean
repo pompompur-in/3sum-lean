@@ -24,11 +24,11 @@ unchanged. The structure of the proof, the 14-letter alphabet, the letter
 statistics (counts, ends, splits, length) and the 95-file substrate under
 Submission/ThreeSum and Submission/ThreeSumApsp are unchanged. The exponent floor of
 Boost.WidthBudget.above_meter drops from 2106643/1097334 to 126398285/65840191,
-and this entry point files 126398285000000001/65840191000000000. -/
+and this entry point files 126398286/65840191. -/
 import Submission.Boost.WidthBudget
 
 theorem Race.bound :
-    EndStatement.ThreeSum.SolvedInTime ((126398285000000001 : Rat) / 65840191000000000) :=
+    EndStatement.ThreeSum.SolvedInTime ((126398286 : Rat) / 65840191) :=
   Boost.WidthBudget.above_meter (by norm_num)
 
 #print axioms Race.bound
